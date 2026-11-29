@@ -14,8 +14,8 @@ const player={x:1200,y:1200,r:18,dashTime:0,invincible:0},input={dx:0,dy:0,shoot
 images['ready/relics/ultimate-drum.png']={file:'ready/relics/ultimate-drum.png'};
 Object.assign(sandbox,{SurvivalCore:{DRUM_ICON:'ready/relics/ultimate-drum.png'},reducedMotion:false,ctx,images,game:{player,mode:'playing'},input,joeHeight:112.5,shadow(){}});
 vm.runInNewContext(source.slice(start,end)+'\nthis.renderJoe=drawJoe;',sandbox);
-for(const corruption of ['normal','awakening','active','drum','goldSpear','spearBurn','spearWind','spearElectric','spearPoison'])for(const weapon of Object.keys(ready.holding))for(let i=0;i<32;i++)for(const firing of [false,true])for(const walking of [false,true])for(const time of [0,.125]) {
- const spearStyle=corruption==='goldSpear'?Spear.SPEAR_GOLD:Spear.SPEAR_CARDS[corruption];sandbox.game.spearStyle=spearStyle?()=>spearStyle:undefined;ctx.filter='none';
+for(const corruption of ['normal','awakening','active','drum','goldSpear','fullSpear','spearBurn','spearWind','spearElectric','spearPoison'])for(const weapon of Object.keys(ready.holding))for(let i=0;i<32;i++)for(const firing of [false,true])for(const walking of [false,true])for(const time of [0,.125]) {
+ const spearStyle=corruption==='fullSpear'?{...Spear.SPEAR_GOLD,glow:14,glowColor:Spear.SPEAR_GOLD.color}:corruption==='goldSpear'?Spear.SPEAR_GOLD:Spear.SPEAR_CARDS[corruption];sandbox.game.spearStyle=spearStyle?()=>spearStyle:undefined;ctx.filter='none';
  sandbox.game.drumEvolved=corruption==='drum'&&weapon==='drum';
  sandbox.game.transformRemaining=corruption==='awakening'?.6:0;sandbox.game.corruptedRemaining=corruption==='active'?30:0;
  const angle=Math.atan2(Math.sin(i*Math.PI/16-.01),Math.cos(i*Math.PI/16-.01));Object.assign(player,{weapon,angle,walking,walkDistance:time*216});Object.assign(input,{shooting:firing,dx:Math.cos(angle),dy:Math.sin(angle)});draws=[];translation=[0,0];stack=[];

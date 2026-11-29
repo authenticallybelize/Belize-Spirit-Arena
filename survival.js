@@ -55,8 +55,8 @@
   };
   const MOB_WEAPON_CHANCE = .06, RARE_XP_CHANCE = .02, FLOOR_POWER_SECONDS = 90, TRIPLE_XP_ICON = 'ready/powers/tripleXP/pickup.png';
   const XP_FAMILIES = { alphaCrab: 'crab', alphaJaguar: 'jaguar', shadowBrute: 'shadow', chiwoj: 'spiderling', tigerSpider: 'spiderling', soldierAnt: 'worker', bulletAnt: 'worker', hiveGuardian: 'bees', giantTommy: 'tommy', jabiruReaper: 'corruptedGrackle', jaguarBoss: 'jaguar', lloronaBoss: 'miniLlorona', anansiBoss: 'spiderling', sochBoss: 'owlShade' };
-  const SPEAR_CARD_SECONDS = 60, SPEAR_CARD_DROP_CHANCE = .004;
-  const SPEAR_GOLD = { color: '#f4cc63', filter: 'sepia(1) saturate(3) hue-rotate(4deg) brightness(1.15)' };
+  const SPEAR_CARD_SECONDS = 60, SPEAR_CARD_DROP_CHANCE = .004, SPEAR_DRAIN_CHANCE = .15, SPEAR_DURABILITY_STEP = 5, SPEAR_DPS_PER_PICKUP = 10;
+  const SPEAR_GOLD = { color: '#f4cc63', glow: 0, filter: 'sepia(1) saturate(3) hue-rotate(4deg) brightness(1.15)' };
   const SPEAR_CARDS = {
     spearBurn: { name: 'Burn Spear', label: 'BURN', key: 'z', color: '#ff794a', filter: 'sepia(1) saturate(6) hue-rotate(325deg)', dps: 20, duration: 10 },
     spearWind: { name: 'Wind Spear', label: 'WIND', key: 'x', color: '#d0fff4', filter: 'sepia(1) saturate(1.5) hue-rotate(125deg) brightness(1.3)' },
@@ -228,6 +228,7 @@
       this.ranks = {}; this.weaponLevels = Object.fromEntries(WEAPONS.map(w => [w.id, 1]));
       this.powers = {}; this.drops = []; this.clouds = []; this.flashes = []; this.corpses = []; this.hazards = []; this.attackCount = 0;
       this.navigation = {}; this.pendingSummons = [];
+      this.player.spearDurability = 0; this.player.spearBonusGranted = false;
       this.spearElement = null; this.spearElementRemaining = 0; this.spearShockClock = 0; this.spearCardDropWave = 0;
       this.wildcards = []; this.player.dashRank = 1; this.duendeTrialComplete = false; this.duendesKilledThisWave = 0; this.obsidianThrows = 0;
       this.healthTarget = 0; this.healthDrops = 0; this.healthSlotsLeft = 0; this.healthHealed = 0;
@@ -271,8 +272,11 @@
     }
     spearCardsAllowed() { return true; }
     spearStyle(element = this.spearElement, rank = this.weaponLevels.spear) {
-      return SPEAR_CARDS[element] || (rank >= 7 ? SPEAR_GOLD : null);
+      const style = SPEAR_CARDS[element] || (rank >= 7 ? SPEAR_GOLD : null);
+      return style && rank >= 7 && this.player.spearDurability >= 100 ? { ...style, glow: 14, glowColor: SPEAR_GOLD.color } : style;
     }
+    get spearBonusDps() { return Math.floor(Math.min(100, this.player.spearDurability || 0) / SPEAR_DURABILITY_STEP) * SPEAR_DPS_PER_PICKUP; }
+    get spearDrainHP() { return this.player.spearDurability >= 100 ? 2 : 1; }
     collectWildcard(id) {
       if (id === 'jadeSkull') return this.collectJade();
       if (id === 'ultimateDrum') return this.collectDrumRelic();
@@ -288,9 +292,9 @@
     }
     spearImpact(b, e, hpBefore) {
       if (!(e.hp < hpBefore)) return; // Shields and invulnerable targets cannot yield healing or enchantments.
-      if (b.spearVII && !e.objective) {
-        const hp = this.player.hp; this.player.hp = Math.min(this.player.maxHp, hp + 1);
-        if (this.player.hp > hp) this.effects.push({ x: this.player.x, y: this.player.y - 48, text: '+1 HP', color: '#adf5b0', life: .6 });
+      if (b.spearVII && !e.objective && this.player.hp < this.player.maxHp && this.random() < SPEAR_DRAIN_CHANCE) {
+        const hp = this.player.hp; this.player.hp = Math.min(this.player.maxHp, hp + (b.spearDrainHP || 1));
+        if (this.player.hp > hp) this.effects.push({ x: this.player.x, y: this.player.y - 48, text: '+' + Math.round((this.player.hp - hp) * 10) / 10 + ' HP', color: '#adf5b0', life: .6 });
       }
       const card = SPEAR_CARDS[b.spearElement];
       if (!card) return;
@@ -523,7 +527,7 @@
       const p = this.player, w = weapon(p.weapon), enhancement = 1 + .15 * (this.weaponLevels[w.id] - 1);
       this.enduranceBonus = this.totalWaves > 10 ? clamp(this.wave - 40 + (this.finishedWave ? 1 : 0), 0, 100) * .01 : 0;
       const boss = this.enemies.some(e => e.boss && !e.dead), low = p.hp < p.maxHp * .35 && this.rank('second');
-      const baseDamage = w.id === 'spear' && this.weaponLevels.spear >= 7 ? 250 : w.damage * enhancement;
+      const baseDamage = w.id === 'spear' && this.weaponLevels.spear >= 7 ? 250 + this.spearBonusDps / weapon('spear').rate : w.damage * enhancement;
       p.damage = baseDamage * 1.25 ** this.rank('damage') * (1 + .05 * this.trophyBosses) * (1 + this.enduranceBonus) *
         (this.commitWeapon ? 1.4 : 1) * (boss && this.rank('courage') ? 1.1 : 1) * (low ? 1.1 : 1) *
         (this.corruptedRemaining > 0 ? 2 : 1) * (this.active('heavy') ? 2 : 1) * (this.active('evolution') ? 1.5 : 1) * (w.explosive ? 1 + .15 * this.rank('blast') : 1);
@@ -734,9 +738,13 @@
       const drop = this.drops.filter(d => d.kind === 'weapon' && dist(d, this.player) <= 36).sort((a, b) => dist(a, this.player) - dist(b, this.player))[0];
       if (!drop || this.commitWeapon && drop.id !== this.commitWeapon) return false;
       this.drops.splice(this.drops.indexOf(drop), 1);
+      let fortified = false;
       if (drop.id === this.player.weapon) {
         if (this.weaponLevels[drop.id] < maxWeaponRank(drop.id)) this.weaponLevels[drop.id]++;
-        else this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * .1);
+        else if (drop.id === 'spear' && this.player.spearDurability < 100) {
+          this.player.spearDurability = Math.min(100, this.player.spearDurability + SPEAR_DURABILITY_STEP); fortified = true;
+          if (this.player.spearDurability === 100 && !this.player.spearBonusGranted) { this.player.maxHp += 100; this.player.spearBonusGranted = true; }
+        } else this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * .1);
       } else {
         const old = { ...this.player, r: 8 };
         move(this, old, -Math.cos(this.player.angle) * 55, -Math.sin(this.player.angle) * 55);
@@ -744,6 +752,7 @@
         this.player.weapon = drop.id;
       }
       this.cancelDrumCharge(); this.player.fireCooldown = 0; this.refreshStats(); this.banner = weapon(drop.id).name + ' · Rank ' + WEAPON_RANKS[this.weaponLevels[drop.id] - 1]; this.bannerTime = 2;
+      if (fortified) { this.banner = this.player.spearDurability === 100 ? 'GOLDEN SPEAR AWAKENED · +100 max HP · 2 HP drain at 15%' : 'Golden Spear · Durability ' + this.player.spearDurability + '% · +' + this.spearBonusDps + ' base DPS'; this.bannerTime = 4; }
       this.events.push({ type: 'weapon' }); return true;
     }
     collectStaff() { return false; }
@@ -823,7 +832,7 @@
         const launch = (angle, multiplier = 1, secondary = false) => {
           const execution = w.id === 'obsidian' && rank >= 7 && !secondary && (this.obsidianThrows + 1) % 10 === 0;
           const launched = this.shot(origin.x + Math.cos(angle) * 24, origin.y + Math.sin(angle) * 24, angle, false, damage * multiplier,
-          w.speed * (1 + .2 * this.rank('harpy')), { kind: w.wave ? 'clawWave' : w.id === 'slingshot' ? 'stone' : 'magic', color: spearStyle?.color || w.color, spearVII, spearElement: w.id === 'spear' ? this.spearElement : null, spearFilter: spearStyle?.filter, r: w.id === 'obsidian' && rank >= 3 ? 22 : w.r, sharpness: w.id === 'obsidian' && rank >= 3, obsidianExecution: execution, life: (w.range + (w.wave ? (rank - 1) * 20 : 0)) * (1 + .1 * this.rank('harpy')) / (w.speed * (1 + .2 * this.rank('harpy'))),
+          w.speed * (1 + .2 * this.rank('harpy')), { kind: w.wave ? 'clawWave' : w.id === 'slingshot' ? 'stone' : 'magic', color: spearStyle?.color || w.color, spearVII, spearDrainHP: spearVII ? this.spearDrainHP : 0, spearGlow: spearStyle?.glow, spearGlowColor: spearStyle?.glowColor, spearElement: w.id === 'spear' ? this.spearElement : null, spearFilter: spearStyle?.filter, r: w.id === 'obsidian' && rank >= 3 ? 22 : w.r, sharpness: w.id === 'obsidian' && rank >= 3, obsidianExecution: execution, life: (w.range + (w.wave ? (rank - 1) * 20 : 0)) * (1 + .1 * this.rank('harpy')) / (w.speed * (1 + .2 * this.rank('harpy'))),
             waveRadius: w.wave ? w.waveRadius + (rank - 1) * 5 : undefined, waveOrigin: w.wave ? origin : undefined,
             pierce: w.wave ? Infinity : spearVII ? 4 : (w.pierce || 0) + this.rank('pierce') + (this.active('heavy') ? 2 : 0), bounces: w.wave || spearVII ? 0 : Math.min(2, this.rank('ricochet')), ricochetBoost: 1 + .15 * Math.max(0, this.rank('ricochet') - 2), homing: w.wave ? 0 : Math.min(Math.PI, (w.homing ? FEATHER_HOMING[rank - 1] : 0) + .55 * this.rank('homing')), weapon: w.id,
             targetId: w.homing ? this.homingTarget(origin, angle)?.id : undefined, seekingRank: w.homing ? rank : 0,
@@ -1264,6 +1273,6 @@
       }
     }
   }
-  const api = { Game, W, H, SURVIVAL_WAVES, ARENAS, TYPES, COMMONS, ALPHAS, BOSSES, MOB_WEAPON_CHANCE, RARE_XP_CHANCE, FLOOR_POWER_SECONDS, TRIPLE_XP_ICON, POWER_DROP_CHANCE, RANDOM_BOSS_CHANCE, JADE_DROP_CHANCE, JADE_ICON, JADE_TRANSFORM_SECONDS, CORRUPTED_SECONDS, WEAPONS, WEAPON_RANKS, MAX_WEAPON_RANK, maxWeaponRank, WILDCARD_CAPACITY, SPEAR_CARDS, SPEAR_GOLD, SPEAR_CARD_SECONDS, SPEAR_CARD_DROP_CHANCE, BOOT_ICON, HEALTH_BUDGETS, DRUM_DROP_CHANCE, DRUM_ICON, DRUM_CHARGE_SECONDS, DRUM_AURA_RADIUS, PERKS, POWERS, weapon, xpForLevel, move, visible };
+  const api = { Game, W, H, SURVIVAL_WAVES, ARENAS, TYPES, COMMONS, ALPHAS, BOSSES, MOB_WEAPON_CHANCE, RARE_XP_CHANCE, FLOOR_POWER_SECONDS, TRIPLE_XP_ICON, POWER_DROP_CHANCE, RANDOM_BOSS_CHANCE, JADE_DROP_CHANCE, JADE_ICON, JADE_TRANSFORM_SECONDS, CORRUPTED_SECONDS, WEAPONS, WEAPON_RANKS, MAX_WEAPON_RANK, maxWeaponRank, WILDCARD_CAPACITY, SPEAR_CARDS, SPEAR_GOLD, SPEAR_CARD_SECONDS, SPEAR_CARD_DROP_CHANCE, SPEAR_DRAIN_CHANCE, SPEAR_DURABILITY_STEP, SPEAR_DPS_PER_PICKUP, BOOT_ICON, HEALTH_BUDGETS, DRUM_DROP_CHANCE, DRUM_ICON, DRUM_CHARGE_SECONDS, DRUM_AURA_RADIUS, PERKS, POWERS, weapon, xpForLevel, move, visible };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SurvivalCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -36,6 +36,9 @@
     if (Run.WEAPONS.some(w => !Number.isInteger(c.weaponLevels[w.id]) || c.weaponLevels[w.id] < 1 || c.weaponLevels[w.id] > Run.maxWeaponRank(w.id))) return false;
     const p = c.player, a = arenaFor(c.arena), b = a.bounds;
     if (p?.dashRank !== undefined && (!Number.isInteger(p.dashRank) || p.dashRank < 1 || p.dashRank > 3)) return false;
+    if (p?.spearDurability !== undefined || p?.spearBonusGranted !== undefined) {
+      if (!Number.isInteger(p.spearDurability) || p.spearDurability < 0 || p.spearDurability > 100 || typeof p.spearBonusGranted !== 'boolean' || p.spearBonusGranted !== (p.spearDurability === 100) || (p.spearDurability > 0 && c.weaponLevels.spear !== 7)) return false;
+    }
     return p && weaponIDs.includes(p.weapon) && ['hp', 'maxHp', 'speed', 'damage', 'interval', 'x', 'y', 'r'].every(k => Number.isFinite(p[k]) && p[k] > 0) &&
       p.hp <= p.maxHp && p.interval >= .03 && p.r === 13 && p.x >= b.x + p.r && p.x <= b.x + b.w - p.r &&
       p.y >= b.y + p.r && p.y <= b.y + b.h - p.r && !a.obstacles.some(o => Base.circleRect(p.x, p.y, p.r, o)) &&

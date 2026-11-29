@@ -209,7 +209,7 @@
         const size = evolvedDrum ? 60 : ['spear','staff','crystal'].includes(p.weapon) ? 68 : p.weapon === 'claw' ? 34 : 48;
         const carryAngle = evolvedDrum ? game.drumFinale && !reducedMotion ? Math.sin(t * 20) * .07 : 0 : firing ? p.angle : ['spear','staff','crystal','cacao','feather','obsidian'].includes(p.weapon) ? -Math.PI / 2 : row === 2 ? 2 : 1.14;
         ctx.save(); ctx.translate((hx-rect[0])*scale-anchor,(hy-rect[1])*scale-joeHeight); ctx.rotate(carryAngle-weapon.heldAngle);
-        if (spearStyle) { ctx.filter = spearStyle.filter; ctx.shadowColor = spearStyle.color; ctx.shadowBlur = 5; }
+        if (spearStyle) { ctx.filter = spearStyle.filter; ctx.shadowColor = spearStyle.glowColor || spearStyle.color; ctx.shadowBlur = spearStyle.glow ?? 5; }
         ctx.drawImage(images[evolvedDrum ? SurvivalCore.DRUM_ICON : weapon.held],-grip[0]*size/64,-grip[1]*size/64,size,size); ctx.restore();
         // The original moving fist occludes the handle at its measured grip keyframe.
         ctx.drawImage(images[native.file],rx,ry,rw,rh,(rx-rect[0])*scale-anchor,(ry-rect[1])*scale-joeHeight,rw*scale,rh*scale);
@@ -320,7 +320,7 @@
       if (!b.hostile && readyArt && images[readyArt.projectile]) {
         const width = b.explosive ? 38 : 32, height = width * .75;
         ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx) - readyArt.projectileAngle);
-        if (b.spearFilter) { ctx.filter = b.spearFilter; ctx.shadowColor = b.color; ctx.shadowBlur = 5; }
+        if (b.spearFilter) { ctx.filter = b.spearFilter; ctx.shadowColor = b.spearGlowColor || b.color; ctx.shadowBlur = b.spearGlow ?? 5; }
         ctx.drawImage(images[readyArt.projectile], -width / 2, -height / 2, width, height); ctx.restore();
       }
     }

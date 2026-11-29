@@ -1,5 +1,18 @@
 # Belize: Spirit Arena
 
+## Spear drain chance and golden durability — 0.22.0
+
+Only **Spear VII direct damaging hits** roll draining: **15% chance per target**, healing **1 HP** on success. The chance stays 15% at every durability level. Misses, protected hits, objectives, damage-over-time and chain-lightning collateral give no healing. Secondary VII spears retain the same per-direct-hit roll. Normal hit damage, five-target piercing, elemental cards and their timers retain their rules.
+
+After reaching VII, each additional duplicate collected while the spear is equipped adds **5% durability and 10 base DPS**. At its base rate of one throw per second, this adds 10 first-target damage before other modifiers. **Twenty extra pickups** reach **100% durability**, adding 200 base DPS: **250 → 450** before perks, fire-rate boosts and powers. Progress is capped, lasts for the run across waves/swaps and does not wear down. Re-equipping a dropped spear does not fortify it, preventing a swap loop from farming upgrades.
+
+At **100%**, the spear gains a strong golden glow, and successful drains heal **2 HP at the same 15% chance**. Joe receives **+100 maximum HP once per run**; current HP is preserved. The reward is not re-awarded by later duplicates, switching weapons, wave starts or restored checkpoints. Element colors still apply to the blade alongside the golden glow. Fortifying pickups replace the old max-rank duplicate heal until full; later capped duplicates use the usual 10%-max-HP heal. Durability and the bonus clear on a new run.
+
+The HUD shows durability percentage, healing amount and 15% chance. Pickup labels explain the 5% / 10-base-DPS increase. In-flight spears retain their launch damage, healing amount, element and glow. Optional checkpoint fields preserve new progress while accepting older saves and rejecting inconsistent durability/bonus data.
+
+Validation: all 21 automated suites pass, including exact 15% RNG boundaries, real hit exclusions, twenty 5%-durability/+10-base-DPS pickups, capped bonuses, launch snapshots and checkpoint compatibility. Local Chromium desktop (1440×1000) and touch (844×390) checks exercise actual pickup/fire/card controls, all twenty fortifications, 1/2-HP drain, max-HP persistence, element/glow rendering and Classic/Story routes without app or asset errors. Captures use controlled fixtures; sustained human balance remains player feedback.
+
+
 ## Golden Fishing Spear VII and element wildcards — 0.21.0
 
 Fishing Spear now reaches **VII**. I–VI retain their damage curve; VII’s first hit is **250 base damage** before perks/powers. It pierces **five direct targets total** with the existing 15% falloff (250 → 212.5 → 180.625 → 153.53125 → 130.50156). Each direct hit that actually damages a mob restores **1 HP** to Joe, including lethal and boss hits, never exceeding max HP: up to five healing per spear. Misses, cover, protected targets, objectives, chain damage and DOT do not grant draining. Piercing/Heavy/Ricochet cannot raise VII’s five-target limit; Pierce and Ricochet cards are dormant at VII. Heavy’s damage boost, other damage/rate/crit/status perks, and separate phantom/Overflow spears still work. A post-cap duplicate heals 10% max HP as before.

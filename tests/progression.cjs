@@ -109,7 +109,7 @@ for (const w of WEAPONS) {
     near(g.player.damage, w.id === 'spear' && rank === 7 ? 250 : base * (1 + .15 * (rank - 1)));
     g.bullets = []; g.fire(); assert(g.bullets.every(b => Number.isFinite(b.homing + b.damage)));
   }
-  g.player.hp = 50; g.addDrop(w.id, g.player.x, g.player.y); assert(g.pickup()); assert.equal(g.weaponLevels[w.id], maxWeaponRank(w.id)); assert.equal(g.player.hp, 60);
+  g.player.hp = 50; g.addDrop(w.id, g.player.x, g.player.y); assert(g.pickup()); assert.equal(g.weaponLevels[w.id], maxWeaponRank(w.id)); assert.equal(g.player.hp, w.id === 'spear' ? 50 : 60); if (w.id === 'spear') assert.equal(g.player.spearDurability, 5);
 }
 const ricochet = game(); ricochet.ranks.ricochet = 4; ricochet.fire(); near(ricochet.bullets[0].ricochetBoost, 1.3); assert.equal(ricochet.bullets[0].bounces, 2);
 const ward = game(); ward.ranks.ward = PERKS.find(p => p.id === 'ward').max; ward.hurt(10); assert.equal(ward.wardCooldown, 5);
